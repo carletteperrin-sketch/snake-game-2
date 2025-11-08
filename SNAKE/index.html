@@ -2,138 +2,80 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Snake Mobile – Petits Gâteaux</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Snake Mobile – Grille agrandie</title>
 <style>
-  body {
-    margin: 0;
-    padding: 0;
-    background-color: #d8b4f3;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    font-family: Arial, sans-serif;
-    color: #4b0082;
-  }
-  h1 { margin: 10px 0; text-align: center; }
-  #score { font-size: 20px; font-weight: bold; }
-  canvas {
-    background-color: #f6e8ff;
-    border: 3px solid #7a3db8;
-    border-radius: 8px;
-    width: 90vw;
-    height: 90vw;
-    max-width: 600px;
-    max-height: 600px;
-  }
-  #startBtn {
-    padding: 10px 20px;
-    font-size: 18px;
-    margin: 10px;
-    border: none;
-    border-radius: 8px;
-    background: #7a3db8;
-    color: white;
-    cursor: pointer;
-  }
-  #controls {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    margin-top: 15px;
-  }
-  #controls button {
-    width: 60px;
-    height: 60px;
-    font-size: 24px;
-    margin: 5px;
-    border-radius: 10px;
-    background-color: #7a3db8;
-    color: white;
-    border: none;
-    touch-action: manipulation;
-  }
+html, body {
+  margin: 0; padding: 0; height: 100%;
+  background: #d8b4f3;
+  display: flex; flex-direction: column; align-items: center;
+  overflow: hidden; touch-action: none;
+  font-family: Arial, sans-serif;
+}
+h1 { margin: 10px 0; color: #4b0082; }
+#score { margin-bottom: 10px; font-size: 20px; }
+canvas {
+  background: #f6e8ff;
+  border: 3px solid #7a3db8;
+  border-radius: 10px;
+  width: 95vmin; height: 95vmin;
+  max-width: 600px; max-height: 600px;
+}
+#startBtn {
+  padding: 10px 20px; background: #7a3db8; color: white;
+  border: none; border-radius: 8px; font-size: 18px;
+  margin-bottom: 10px;
+}
 </style>
 </head>
-<body>
-<h1>Célibataire plein fer</h1>
-<h3>Objectif HYROX<h3/>
-<button id="startBtn" disabled>Démarrer le jeu</button>
-<div id="score">Score : 0</div>
-<canvas id="game"></canvas>
 
-<div id="controls">
-  <button data-dir="UP">↑</button>
-  <button data-dir="LEFT">←</button>
-  <button data-dir="DOWN">↓</button>
-  <button data-dir="RIGHT">→</button>
-</div>
+<body>
+<h1>Snake Mobile</h1>
+<div id="score">Score : 0</div>
+<button id="startBtn">Démarrer</button>
+<canvas id="game"></canvas>
 
 <script>
 const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 
-let box, snake, direction, score, gameLoop;
-let cake;
+let box, snake, direction, score, cake, gameLoop;
 
-// Ajuster le canvas à la taille réelle et calculer box
-function resizeCanvas() {
-  canvas.width = canvas.clientWidth;
-  canvas.height = canvas.clientHeight;
-  box = canvas.width / 10;
+// ✅ Grille agrandie ×2
+function resize() {
+  const factor = 2; // facteur d’agrandissement
+  const displaySize = canvas.clientWidth;
+  box = Math.floor(displaySize / 15) * factor;
+
+  canvas.width = box * 15;
+  canvas.height = box * 15;
 }
-resizeCanvas();
-window.addEventListener("resize", () => {
-  resizeCanvas();
-});
+resize();
+window.addEventListener("resize", resize);
 
-// Images
-const snakeHeadImg = new Image();
-snakeHeadImg.src = "snake_head.png";
-const snakeBodyImg = new Image();
-snakeBodyImg.src = "snake_body.png";
-const cakeImg = new Image();
-cakeImg.src = "cake.png";
+// ✅ Images
+const headImg = new Image(); headImg.src = "snake_head.png";
+const bodyImg = new Image(); bodyImg.src = "snake_body.png";
+const cakeImg = new Image(); cakeImg.src = "cake.png";
 
-// Attendre que toutes les images soient chargées
-Promise.all([
-  new Promise(r => snakeHeadImg.onload = r),
-  new Promise(r => snakeBodyImg.onload = r),
-  new Promise(r => cakeImg.onload = r)
-]).then(() => {
-  document.getElementById("startBtn").disabled = false;
-});
-
-// Position aléatoire du gâteau
-function randomPosition() {
+// ✅ Position gâteau aléatoire
+function randomPos() {
   return {
-    x: Math.floor(Math.random() * (canvas.width / box)) * box,
-    y: Math.floor(Math.random() * (canvas.height / box)) * box
+    x: Math.floor(Math.random() * 15) * box,
+    y: Math.floor(Math.random() * 15) * box
   };
 }
 
-// Boutons tactiles
-document.querySelectorAll("#controls button").forEach(button => {
-  button.addEventListener("click", () => {
-    const dir = button.getAttribute("data-dir");
-    if (dir === "UP" && direction !== "DOWN") direction = "UP";
-    else if (dir === "DOWN" && direction !== "UP") direction = "DOWN";
-    else if (dir === "LEFT" && direction !== "RIGHT") direction = "LEFT";
-    else if (dir === "RIGHT" && direction !== "LEFT") direction = "RIGHT";
-  });
-});
-
-// Swipe
+// ✅ Swipe mobile
 let startX, startY;
 canvas.addEventListener("touchstart", e => {
-  const touch = e.touches[0];
-  startX = touch.clientX;
-  startY = touch.clientY;
+  startX = e.touches[0].clientX;
+  startY = e.touches[0].clientY;
 });
 canvas.addEventListener("touchend", e => {
-  const touch = e.changedTouches[0];
-  const dx = touch.clientX - startX;
-  const dy = touch.clientY - startY;
+  const dx = e.changedTouches[0].clientX - startX;
+  const dy = e.changedTouches[0].clientY - startY;
+
   if (Math.abs(dx) > Math.abs(dy)) {
     if (dx > 0 && direction !== "LEFT") direction = "RIGHT";
     else if (dx < 0 && direction !== "RIGHT") direction = "LEFT";
@@ -143,47 +85,47 @@ canvas.addEventListener("touchend", e => {
   }
 });
 
-// Clavier
+// ✅ Clavier PC
 document.addEventListener("keydown", e => {
   if (e.key === "ArrowUp" && direction !== "DOWN") direction = "UP";
-  else if (e.key === "ArrowDown" && direction !== "UP") direction = "DOWN";
-  else if (e.key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
-  else if (e.key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
+  if (e.key === "ArrowDown" && direction !== "UP") direction = "DOWN";
+  if (e.key === "ArrowLeft" && direction !== "RIGHT") direction = "LEFT";
+  if (e.key === "ArrowRight" && direction !== "LEFT") direction = "RIGHT";
 });
 
-// Dessiner le jeu
-function drawGame() {
+// ✅ Dessiner le jeu
+function draw() {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   // Gâteau
   ctx.drawImage(cakeImg, cake.x, cake.y, box, box);
 
   // Serpent
-  snake.forEach((part, index) => {
-    if (index === 0) ctx.drawImage(snakeHeadImg, part.x, part.y, box, box);
-    else ctx.drawImage(snakeBodyImg, part.x, part.y, box, box);
+  snake.forEach((p, i) => {
+    ctx.drawImage(i === 0 ? headImg : bodyImg, p.x, p.y, box, box);
   });
 
   // Mouvement
-  let head = { ...snake[0] };
+  let head = {...snake[0]};
   if (direction === "UP") head.y -= box;
   if (direction === "DOWN") head.y += box;
   if (direction === "LEFT") head.x -= box;
   if (direction === "RIGHT") head.x += box;
 
   // Collision murs
-  if (head.x < 0 || head.x >= canvas.width || head.y < 0 || head.y >= canvas.height) return gameOver();
+  if (head.x < 0 || head.x >= canvas.width || head.y < 0 || head.y >= canvas.height)
+    return gameOver();
 
   // Collision corps
   for (let i = 0; i < snake.length; i++) {
     if (head.x === snake[i].x && head.y === snake[i].y) return gameOver();
   }
 
-  // Manger gâteau
+  // Mange gâteau
   if (head.x === cake.x && head.y === cake.y) {
     score++;
     document.getElementById("score").innerText = "Score : " + score;
-    cake = randomPosition();
+    cake = randomPos();
   } else {
     snake.pop();
   }
@@ -191,22 +133,27 @@ function drawGame() {
   snake.unshift(head);
 }
 
+// ✅ Game Over
 function gameOver() {
   clearInterval(gameLoop);
   alert("Game Over ! Score : " + score);
 }
 
-// Démarrer le jeu
+// ✅ Démarrer
 document.getElementById("startBtn").onclick = () => {
   if (gameLoop) clearInterval(gameLoop);
+
+  resize();
   score = 0;
   document.getElementById("score").innerText = "Score : 0";
-  box = canvas.width / 10;
-  snake = [{ x: box * 5, y: box * 5 }];
+
+  snake = [{ x: box * 7, y: box * 7 }];
   direction = "RIGHT";
-  cake = randomPosition();
-  gameLoop = setInterval(drawGame, 200);
+  cake = randomPos();
+
+  gameLoop = setInterval(draw, 180);
 };
 </script>
 </body>
 </html>
+
